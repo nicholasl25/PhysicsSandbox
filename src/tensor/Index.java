@@ -1,5 +1,7 @@
 package tensor;
 
+import java.util.Objects;
+
 /** Labels one tensor slot: index letter plus covariant ({@code true}, subscript) vs contravariant ({@code false}, superscript). */
 public class Index {
     
@@ -32,6 +34,11 @@ public class Index {
 
         return (same_letter & same_class);
 
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.index, this.covariant);
     }
 
 }

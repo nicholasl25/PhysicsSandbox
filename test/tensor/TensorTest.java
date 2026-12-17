@@ -19,12 +19,12 @@ public class TensorTest {
     static Index c1 = new Index('c', true);
     static Index c2 = new Index('c', false);
 
-    // Create list of data to be added several times
-    static ArrayList<Double> scalar0 = new ArrayList<>(Arrays.asList(10.0));
+    // Create data arrays to be used several times
+    static double[] scalar0 = { 10.0 };
 
-    static ArrayList<Double> data0 = new ArrayList<>(Arrays.asList(1.0, 2.0, 3.0, 4.0));
-    static ArrayList<Double> data1 = new ArrayList<>(Arrays.asList(-1.0, 0.0, 0.0, -1.0));
-    static ArrayList<Double> data2 = new ArrayList<>(Arrays.asList(4.0, 0.0, 0.0, 4.0));
+    static double[] data0 = { 1.0, 2.0, 3.0, 4.0 };
+    static double[] data1 = { -1.0, 0.0, 0.0, -1.0 };
+    static double[] data2 = { 4.0, 0.0, 0.0, 4.0 };
 
     // Create array of indices to be used several times
     static Index[] scalar_indices = {};
@@ -53,17 +53,17 @@ public class TensorTest {
     static Tensor M2d_c$a = new Tensor("N", data2, matrix_indices2, 2);
 
     static Tensor I2d$a_b = new Tensor("I",
-            new ArrayList<>(Arrays.asList(1.0, 0.0, 0.0, 1.0)),
+            new double[] { 1.0, 0.0, 0.0, 1.0 },
             new Index[] { a2, b1 },
             2);
 
     static Tensor M2d_c$b = new Tensor("R",
-            new ArrayList<>(Arrays.asList(0.37, -2.14, 9.01, 0.5)),
+            new double[] { 0.37, -2.14, 9.01, 0.5 },
             new Index[] { c1, b2 },
             2);
 
     static Tensor M2d_b$a = new Tensor("R",
-            new ArrayList<>(Arrays.asList(6.0, -2.0, 3.0, 1.0)),
+            new double[] { 6.0, -2.0, 3.0, 1.0 },
             new Index[] { b1, a2 },
             2);
 
@@ -74,8 +74,8 @@ public class TensorTest {
         void testCreateTensor1() {
             assertEquals(2, M2d_a$a.getDim());
             assertEquals(2, M2d_a$a.rank());
-            assertEquals(1.0, M2d_a$a.getdata().get(0));
-            assertEquals(4.0, M2d_a$a.getdata().get(3));
+            assertEquals(1.0, M2d_a$a.getData()[0]);
+            assertEquals(4.0, M2d_a$a.getData()[3]);
             assertTrue(M2d_a$a.getIndices()[0] == a1);
             assertTrue(M2d_a$a.getIndices()[1] == a2);
         }
@@ -95,10 +95,10 @@ public class TensorTest {
             assertEquals(2.0, v.at(1));
 
             Tensor vList = Tensor.vector("v", new ArrayList<>(Arrays.asList(1.0, 2.0, 3.0)), a1);
-            assertTrue(v.strictequals(vList));
+            assertTrue(v.strictEquals(vList));
 
             Tensor m = Tensor.matrix("M", new double[][] { { 1.0, 2.0 }, { 3.0, 4.0 } }, a1, a2);
-            assertTrue(M2d_a$a.strictequals(m));
+            assertTrue(M2d_a$a.strictEquals(m));
             assertEquals(2.0, m.at(0, 1));
             assertEquals(3.0, m.at(1, 0));
         }
@@ -121,7 +121,7 @@ public class TensorTest {
         void testScale() {
             Tensor scaled = V4d_a.scale(10.0);
             Tensor expected = Tensor.vector("V", new double[] { 10.0, 20.0, 30.0, 40.0 }, a1);
-            assertTrue(expected.strictequals(scaled));
+            assertTrue(expected.strictEquals(scaled));
             assertEquals(1.0, V4d_a.at(0), "scale() should not mutate original tensor");
         }
     }
@@ -155,8 +155,8 @@ public class TensorTest {
             Tensor result1 = V4d_a.mulTensor(S0);
             Tensor result2 = S0.mulTensor(V4d_a);
             Tensor expected = Tensor.vector("T", new double[] { 10.0, 20.0, 30.0, 40.0 }, a1);
-            assertTrue(expected.strictequals(result1));
-            assertTrue(result1.strictequals(result2), "Vector-scalar multiplication should be symmetric");
+            assertTrue(expected.strictEquals(result1));
+            assertTrue(result1.strictEquals(result2), "Vector-scalar multiplication should be symmetric");
         }
 
         @Test
@@ -175,48 +175,48 @@ public class TensorTest {
 
             assertTrue(expected.equals(result1), "Inner product should equal dimensionless Scalar");
             assertTrue(expected.equals(result2), "Inner product should equal dimensionless Scalar");
-            assertTrue(result1.strictequals(result2), "Inner product should be strictly symmetric");
+            assertTrue(result1.strictEquals(result2), "Inner product should be strictly symmetric");
             assertEquals(30.0, result1.asScalar());
         }
 
         @Test
         void testMatrixVecMult() {
             Tensor V2d$b = new Tensor("V",
-                    new ArrayList<>(Arrays.asList(1.0, 2.0)),
+                    new double[] { 1.0, 2.0 },
                     new Index[] { b2 },
                     2);
 
             Tensor u1 = I2d$a_b.mulTensor(V2d$b);
             Tensor expect1 = new Tensor("V",
-                    new ArrayList<>(Arrays.asList(1.0, 2.0)),
+                    new double[] { 1.0, 2.0 },
                     new Index[] { a2 },
                     2);
-            assertTrue(u1.strictequals(expect1), "δ^a_b v^b should yield v^a");
+            assertTrue(u1.strictEquals(expect1), "δ^a_b v^b should yield v^a");
 
             Tensor u2 = M2d_b$c.mulTensor(V2d$b);
             Tensor expect2 = new Tensor("V",
-                    new ArrayList<>(Arrays.asList(-1.0, -2.0)),
+                    new double[] { -1.0, -2.0 },
                     new Index[] { c2 },
                     2);
-            assertTrue(u2.strictequals(expect2), "(-I)_b^c v^b = -v^c");
+            assertTrue(u2.strictEquals(expect2), "(-I)_b^c v^b = -v^c");
         }
 
         @Test
         void testMatrixMatMult() {
             Tensor MN = M2d_b$c.mulTensor(M2d_c$a);
             Tensor expectGeneralCase = new Tensor("P",
-                    new ArrayList<>(Arrays.asList(-4.0, 0.0, 0.0, -4.0)),
+                    new double[] { -4.0, 0.0, 0.0, -4.0 },
                     new Index[] { b1, a2 },
                     2);
-            assertTrue(MN.strictequals(expectGeneralCase),
+            assertTrue(MN.strictEquals(expectGeneralCase),
                     "(-I)_b^c (4I)_c^a should be (-4I)_b^a");
 
             Tensor MCb = M2d_c$b.mulTensor(M2d_b$a);
             Tensor expectCbBa = new Tensor("S",
-                    new ArrayList<>(Arrays.asList(-4.2, -2.88, 55.56, -17.52)),
+                    new double[] { -4.2, -2.88, 55.56, -17.52 },
                     new Index[] { c1, a2 },
                     2);
-            assertTrue(MCb.strictequals(expectCbBa),
+            assertTrue(MCb.strictEquals(expectCbBa),
                     "M_c^b M_b^a should contract b to yield P[c,a]");
         }
     }
@@ -247,7 +247,7 @@ public class TensorTest {
 
         @Test
         void constructorDataLengthMismatch_throws() {
-            ArrayList<Double> tooShort = new ArrayList<>(Arrays.asList(1.0, 2.0));
+            double[] tooShort = { 1.0, 2.0 };
             TensorConsistencyException ex = assertThrows(TensorConsistencyException.class,
                     () -> new Tensor("Bad", tooShort, matrix_indices0, 2));
             assertEquals("Length of Tensor does not align with dimension and number of indices",
@@ -257,7 +257,7 @@ public class TensorTest {
         @Test
         void constructorDuplicateSameVarianceIndex_throws() {
             Index[] bad = { a1, new Index('a', true) };
-            ArrayList<Double> okSize = new ArrayList<>(Arrays.asList(1.0, 2.0, 3.0, 4.0));
+            double[] okSize = { 1.0, 2.0, 3.0, 4.0 };
             TensorConsistencyException ex = assertThrows(TensorConsistencyException.class,
                     () -> new Tensor("Bad", okSize, bad, 2));
             assertEquals("Duplicate co/contravariant index", ex.getMessage());
