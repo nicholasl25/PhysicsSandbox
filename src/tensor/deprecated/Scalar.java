@@ -1,8 +1,16 @@
-package tensor;
+package tensor.deprecated;
 
 import java.util.ArrayList;
+import tensor.Index;
+import tensor.Tensor;
 
-/** Rank-0 tensor: single component with {@code dim == 0} and empty index list. */
+/**
+ * Rank-0 tensor: single component with {@code dim == 0} and empty index list.
+ *
+ * @deprecated Use {@link Tensor#scalar(String, double)} / {@link Tensor#scalar(double)} and
+ *     {@link Tensor#asScalar()} instead.
+ */
+@Deprecated(forRemoval = true)
 public class Scalar extends Tensor {
 
     public Scalar(String name, double value) {
@@ -32,7 +40,7 @@ public class Scalar extends Tensor {
      * callers can use {@link #getValue()} without narrowing a rank-0 {@link Tensor}.
      */
     public Scalar add(Scalar other) {
-        return new Scalar(this.name, this.getValue() + other.getValue());
+        return new Scalar(getName(), this.getValue() + other.getValue());
     }
 
     /**
@@ -51,12 +59,12 @@ public class Scalar extends Tensor {
     public Tensor mulTensor(Tensor other) {
         if (other instanceof Scalar) {
             Scalar s = (Scalar) other;
-            return new Scalar(this.name, this.getValue() * s.getValue());
+            return new Scalar(getName(), this.getValue() * s.getValue());
         }
         if (other instanceof Vector) {
             Vector v = (Vector) other;
             Tensor raw = super.mulTensor(v);
-            return new Vector(v.name, raw.getdata(), raw.getIndices()[0], raw.getDim());
+            return new Vector(v.getName(), raw.getdata(), raw.getIndices()[0], raw.getDim());
         }
         return super.mulTensor(other);
     }

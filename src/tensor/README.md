@@ -15,6 +15,8 @@ In particular, this module is **not** intended to replace efficient GPU BLAS lib
 
 Instead, it should make it straightforward to express relationships in index notation and manipulate tensor objects directly in Java code.
 
+All ranks (0, 1, 2, …) are represented by the single `Tensor` class—use `Tensor.scalar(...)`, `Tensor.vector(...)`, and `Tensor.matrix(...)` for convenience construction, `scale(double)` for plain-number scaling, and `asScalar()` to read a rank-0 result. Rank-0 tensors (including results of full contraction) use `dim == 0` with an empty index array. The earlier `Scalar` and `Vector` subclasses are kept temporarily in `src/tensor/deprecated/` (`tensor.deprecated`) and marked `@Deprecated(forRemoval = true)`.
+
 ## Long-term direction
 
 The intended direction is to support writing equations in a form that mirrors physics notation, e.g.:

@@ -1,11 +1,18 @@
-package tensor;
+package tensor.deprecated;
 
 import java.util.ArrayList;
+import tensor.Index;
+import tensor.Tensor;
+import tensor.TensorConsistencyException;
 
 /**
  * Rank-1 tensor: one {@link Index} and {@code data.size() == dim}. Constructors take a single index,
  * not an array (internally stored as a one-element {@code Index[]}).
+ *
+ * @deprecated Use {@link Tensor#vector(String, double[], Index)} (or
+ *     {@link Tensor#vector(String, ArrayList, Index)}) and {@link Tensor} norms instead.
  */
+@Deprecated(forRemoval = true)
 public class Vector extends Tensor {
 
     public Vector(String name, ArrayList<Double> data, Index index, int dim) {

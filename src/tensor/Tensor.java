@@ -3,9 +3,10 @@ package tensor;
 import java.util.ArrayList;
 
 /**
- * Dense tensor stored as a flat {@code data} list: slot {@code indices[0]} is slowest-varying
- * (see {@link #contract(char)} / {@link #mulTensor(Tensor)}). {@code dim} is the size per index;
- * rank 0 uses {@code dim == 0} (see {@link Scalar}); rank 1 is wrapped by {@link Vector}.
+ * Dense tensor of any rank stored as a flat {@code data} list: slot {@code indices[0]} is
+ * slowest-varying (see {@link #contract(char)} / {@link #mulTensor(Tensor)}). {@code dim} is the
+ * size per index; rank-0 scalars use {@code dim == 0} (see {@link #scalar(double)},
+ * {@link #vector(String, double[], Index)}, {@link #matrix(String, double[][], Index, Index)}).
  */
 public class Tensor {
 
@@ -26,6 +27,59 @@ public class Tensor {
         checkConsistent();
     }
 
+    public static Tensor scalar(String name, double value) {
+        ArrayList<Double> data = new ArrayList<>(1);
+        data.add(value);
+        return new Tensor(name, data, new Index[0], 0);
+    }
+
+    public static Tensor scalar(double value) {
+        return scalar("scalar", value);
+    }
+
+    public static Tensor vector(String name, ArrayList<Double> data, Index index) {
+        if (data == null || data.isEmpty()) {
+            throw new TensorConsistencyException("Vector dimension must be positive");
+        }
+        return new Tensor(name, data, new Index[] { index }, data.size());
+    }
+
+    public static Tensor vector(String name, double[] components, Index index) {
+        if (components == null || components.length == 0) {
+            throw new TensorConsistencyException("Vector dimension must be positive");
+        }
+        ArrayList<Double> data = new ArrayList<>(components.length);
+        for (double x : components) {
+            data.add(x);
+        }
+        return new Tensor(name, data, new Index[] { index }, components.length);
+    }
+
+    public static Tensor matrix(String name, double[][] entries, Index rowIndex, Index colIndex) {
+        if (entries == null || entries.length == 0) {
+            throw new TensorConsistencyException("Matrix dimension must be positive");
+        }
+        int dim = entries.length;
+        ArrayList<Double> data = new ArrayList<>(dim * dim);
+        for (double[] row : entries) {
+            if (row == null || row.length != dim) {
+                throw new TensorConsistencyException("Matrix must be square");
+            }
+            for (double x : row) {
+                data.add(x);
+            }
+        }
+        return new Tensor(name, data, new Index[] { rowIndex, colIndex }, dim);
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public int rank() {
+        return this.indices.length;
+    }
+
     public Index[] getIndices() {
         return this.indices;
     }
@@ -36,6 +90,67 @@ public class Tensor {
 
     public ArrayList<Double> getdata() {
         return this.data;
+    }
+
+    /** Returns the single component of a rank-0 tensor. */
+    public double asScalar() {
+        if (this.indices.length != 0) {
+            throw new TensorConsistencyException("Tensor is not a scalar (rank " + this.indices.length + ")");
+        }
+        return this.data.get(0);
+    }
+
+    /** Returns the component at the given multi-index (one coordinate per index slot). */
+    public double at(int... coords) {
+        if (coords.length != this.indices.length) {
+            throw new TensorConsistencyException(
+                    String.format("Expected %d indices, got %d", this.indices.length, coords.length));
+        }
+        int flat = 0;
+        for (int c : coords) {
+            if (c < 0 || c >= this.dim) {
+                throw new IndexOutOfBoundsException(
+                        String.format("Index %d out of bounds for dim %d", c, this.dim));
+            }
+            flat = flat * this.dim + c;
+        }
+        return this.data.get(flat);
+    }
+
+    /** Returns a new tensor with every component multiplied by {@code factor}. */
+    public Tensor scale(double factor) {
+        ArrayList<Double> scaled = new ArrayList<>(this.data.size());
+        for (double x : this.data) {
+            scaled.add(x * factor);
+        }
+        return new Tensor(this.name, scaled, this.indices.clone(), this.dim);
+    }
+
+    /** {@code √(Σ x²)} across all components (Euclidean/Frobenius norm). */
+    public double norm2() {
+        double sum = 0.0;
+        for (double x : this.data) {
+            sum += x * x;
+        }
+        return Math.sqrt(sum);
+    }
+
+    /** {@code Σ |x|} across all components. */
+    public double norm1() {
+        double sum = 0.0;
+        for (double x : this.data) {
+            sum += Math.abs(x);
+        }
+        return sum;
+    }
+
+    /** {@code max |x|} across all components. */
+    public double normInf() {
+        double m = 0.0;
+        for (double x : this.data) {
+            m = Math.max(m, Math.abs(x));
+        }
+        return m;
     }
 
     /**
@@ -163,7 +278,8 @@ public class Tensor {
             }
         }
 
-        Tensor Contracted = new Tensor(this.name, new_data_list, new_indices, this.dim);
+        int outDim = (new_indices.length == 0) ? 0 : this.dim;
+        Tensor Contracted = new Tensor(this.name, new_data_list, new_indices, outDim);
         return Contracted;
     }
 
