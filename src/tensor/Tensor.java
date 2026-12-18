@@ -1,6 +1,7 @@
 package tensor;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Set;
 
 /**
@@ -15,7 +16,6 @@ public class Tensor {
     private final Index[] indices;
     private final double[] data;
     private final int dim;
-    private final double size;
 
     /** Validates {@code data.length == dim^rank} and no duplicate same-type index letters. */
     public Tensor(String name, double[] data, Index[] indices, int dim) {
@@ -23,7 +23,6 @@ public class Tensor {
         this.indices = indices.clone();
         this.dim = dim;
         this.name = name;
-        this.size = Math.pow(dim, indices.length);
 
         checkConsistent();
     }
@@ -145,6 +144,10 @@ public class Tensor {
 
     public Tensor add(Tensor other) {
         if (this.canAdd(other)) {
+            if (!Arrays.equals(this.indices, other.indices)) {
+                other = other.permute(this.indices);
+            }
+
             double[] newData = new double[this.data.length];
             for (int i = 0; i < this.data.length; i++) {
                 newData[i] = this.data[i] + other.data[i];
@@ -158,6 +161,46 @@ public class Tensor {
 
     public Tensor subtract(Tensor other) {
         return this.add(other.scale(-1));
+    }
+
+    /**
+     * Returns a new tensor with its index slots reordered to {@code targetOrder}, rearranging
+     * components so the value at every index assignment is preserved.
+     */
+    public Tensor permute(Index... targetOrder) {
+        int rank = this.indices.length;
+        if (targetOrder == null || targetOrder.length != rank) {
+            throw new TensorConsistencyException("Permutation must contain the exact same indices as the tensor");
+        }
+
+        int[] oldSlotForNew = new int[rank];
+        boolean[] used = new boolean[rank];
+        for (int newSlot = 0; newSlot < rank; newSlot++) {
+            int matchingSlot = -1;
+            for (int oldSlot = 0; oldSlot < rank; oldSlot++) {
+                if (!used[oldSlot] && this.indices[oldSlot].equals(targetOrder[newSlot])) {
+                    matchingSlot = oldSlot;
+                    break;
+                }
+            }
+            if (matchingSlot == -1) {
+                throw new TensorConsistencyException("Permutation must contain the exact same indices as the tensor");
+            }
+            used[matchingSlot] = true;
+            oldSlotForNew[newSlot] = matchingSlot;
+        }
+
+        double[] reorderedData = new double[this.data.length];
+        for (int oldFlatIndex = 0; oldFlatIndex < this.data.length; oldFlatIndex++) {
+            int[] oldCoords = getIndicesVal(oldFlatIndex);
+            int newFlatIndex = 0;
+            for (int newSlot = 0; newSlot < rank; newSlot++) {
+                newFlatIndex = newFlatIndex * this.dim + oldCoords[oldSlotForNew[newSlot]];
+            }
+            reorderedData[newFlatIndex] = this.data[oldFlatIndex];
+        }
+
+        return new Tensor(this.name, reorderedData, targetOrder, this.dim);
     }
 
     /** {@code √(Σ x²)} across all components (Euclidean/Frobenius norm). */

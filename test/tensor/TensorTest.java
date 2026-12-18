@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -123,6 +124,84 @@ public class TensorTest {
             Tensor expected = Tensor.vector("V", new double[] { 10.0, 20.0, 30.0, 40.0 }, a1);
             assertTrue(expected.strictEquals(scaled));
             assertEquals(1.0, V4d_a.at(0), "scale() should not mutate original tensor");
+        }
+    }
+
+    @Nested
+    @DisplayName("Tensor Addition and Subtraction")
+    class TensorAdditionCategory {
+        @Test
+        void testCanAdd() {
+            assertTrue(S0.canAdd(S1));
+            assertTrue(V4d_a.canAdd(Tensor.vector("U", new double[] { 4, 3, 2, 1 }, new Index('a', true))));
+            assertTrue(M2d_a$a.canAdd(M2d_a$a.permute(a2, a1)));
+            assertFalse(V4d_a.canAdd(V2d_a));
+            assertFalse(V4d_a.canAdd(V4d$a));
+            assertFalse(M2d_b$c.canAdd(M2d_c$a));
+        }
+
+        @Test
+        void testAddAndSubtractSameOrderAndScalar() {
+            assertEquals(9.5, S0.add(S1).asScalar(), 1e-12);
+            assertEquals(10.5, S0.subtract(S1).asScalar(), 1e-12);
+
+            Tensor u = Tensor.vector("U", new double[] { 4, 3, 2, 1 }, a1);
+            assertTrue(Tensor.vector("V", new double[] { 5, 5, 5, 5 }, a1).strictEquals(V4d_a.add(u)));
+            assertTrue(Tensor.vector("V", new double[] { -3, -1, 1, 3 }, a1).strictEquals(V4d_a.subtract(u)));
+        }
+
+        @Test
+        void testAddAndSubtractReorderedIndices() {
+            Tensor other = Tensor.matrix("B", new double[][] { { 1, 2 }, { 3, 4 } }, a2, a1);
+            Tensor expectedSum = Tensor.matrix("T", new double[][] { { 2, 5 }, { 5, 8 } }, a1, a2);
+            Tensor expectedDiff = Tensor.matrix("T", new double[][] { { 0, -1 }, { 1, 0 } }, a1, a2);
+
+            assertTrue(expectedSum.strictEquals(M2d_a$a.add(other)));
+            assertTrue(expectedDiff.strictEquals(M2d_a$a.subtract(other)));
+            assertEquals(2.0, M2d_a$a.at(0, 1), "add/subtract should not mutate original tensor");
+        }
+
+        @Test
+        void testIncompatibleAddThrows() {
+            assertThrows(TensorConsistencyException.class, () -> V4d_a.add(V4d$a));
+            assertThrows(TensorConsistencyException.class, () -> V4d_a.subtract(V2d_a));
+        }
+    }
+
+    @Nested
+    @DisplayName("Tensor Permutation")
+    class TensorPermutationCategory {
+        @Test
+        void testMatrixTransposeAndMixedVariance() {
+            Tensor transposed = M2d_a$a.permute(a2, a1);
+            Tensor expected = new Tensor("T", new double[] { 1.0, 3.0, 2.0, 4.0 }, new Index[] { a2, a1 }, 2);
+            assertTrue(expected.strictEquals(transposed));
+            assertEquals(2.0, M2d_a$a.at(0, 1), "permute() should not mutate original tensor");
+        }
+
+        @Test
+        void testRank3CyclicPermutation() {
+            double[] raw = { 0, 1, 2, 3, 4, 5, 6, 7 };
+            Tensor t = new Tensor("T", raw, new Index[] { a1, b1, c2 }, 2);
+            Tensor p = t.permute(b1, c2, a1);
+            for (int a = 0; a < 2; a++) {
+                for (int b = 0; b < 2; b++) {
+                    for (int c = 0; c < 2; c++) {
+                        assertEquals(t.at(a, b, c), p.at(b, c, a));
+                    }
+                }
+            }
+            assertTrue(t.strictEquals(p.permute(t.getIndices())));
+        }
+
+        @Test
+        void testScalarAndInvalidPermutations() {
+            assertTrue(S0.strictEquals(S0.permute()));
+            assertThrows(TensorConsistencyException.class, () -> M2d_a$a.permute(a1));
+            assertThrows(TensorConsistencyException.class, () -> M2d_a$a.permute(a1, b2));
+            assertThrows(TensorConsistencyException.class, () -> M2d_a$a.permute(a1, a1));
+            assertThrows(TensorConsistencyException.class, () -> M2d_a$a.permute(a1, null));
+            assertThrows(TensorConsistencyException.class, () -> M2d_a$a.permute((Index[]) null));
         }
     }
 
